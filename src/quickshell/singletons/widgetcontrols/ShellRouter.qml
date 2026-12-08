@@ -291,6 +291,21 @@ QtObject {
             return;
         }
 
+        if (cmd === "clipboard" || targetWidget === "clipboard" || cmd === "clip" || targetWidget === "clip") {
+            let clipTab = (arg === "emoji" || arg === "emojis" || targetWidget === "emoji" || targetWidget === "emojis") ? "emoji" : "history";
+            if (cmd === "close") {
+                close("clipboard");
+            } else if (typeof ClipboardController !== "undefined" && ClipboardController.isVisible && ClipboardController.requestedTab !== clipTab) {
+                // Already open on the other tab: switch tabs instead of closing
+                ClipboardController.requestedTab = clipTab;
+            } else {
+                if (typeof ClipboardController !== "undefined") ClipboardController.requestedTab = clipTab;
+                if (cmd === "open") open("clipboard", "");
+                else toggle("clipboard", "");
+            }
+            return;
+        }
+
         if (cmd === "close") {
             close(targetWidget);
             return;
