@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Layouts
 import QtQuick.Controls
 import Quickshell
+import Quickshell.Io
 import "../"
 import "../reusables"
 import "../launcher/SearchProviders.js" as SearchProviders
@@ -38,9 +39,40 @@ GuideTab {
     readonly property int currentGridColumns: Number(launcherCfg.values.gridColumns !== undefined ? launcherCfg.values.gridColumns : 5)
     readonly property bool isGridLayout: currentAppLayout === "grid"
 
+    // Clipboard paste on select: Hyprland pastes through its own dispatcher, other compositors need wtype
+    ConfigSection {
+        id: clipboardCfg
+        section: "clipboard"
+        defaults: ({
+            "pasteOnSelect": false,
+            "terminals": []
+        })
+    }
+
+    readonly property bool currentPasteOnSelect: clipboardCfg.values.pasteOnSelect === true
+    readonly property string currentPasteTerminals: Array.isArray(clipboardCfg.values.terminals) ? clipboardCfg.values.terminals.join(", ") : ""
+    property bool wtypeAvailable: true
+    readonly property bool pasteSupported: Compositor.name === "hyprland" || wtypeAvailable
+
+    function saveTerminals(text) {
+        let list = String(text || "").split(",").map(function(t) { return t.trim(); }).filter(function(t) { return t !== ""; });
+        clipboardCfg.set("terminals", list);
+    }
+
+    Process {
+        id: wtypeCheck
+        command: ["sh", "-c", "command -v wtype"]
+        onExited: function(exitCode) { launcherTabRoot.wtypeAvailable = (exitCode === 0); }
+    }
+
+    Component.onCompleted: {
+        if (Compositor.name !== "hyprland") wtypeCheck.running = true;
+    }
+
     onVisibleChanged: {
         if (!visible) {
             launcherCfg.flush();
+            clipboardCfg.flush();
             if (posDropdown.isOpen) posDropdown.closePopup();
             if (searchDropdown.isOpen) searchDropdown.closePopup();
             if (layoutDropdown.isOpen) layoutDropdown.closePopup();
@@ -412,6 +444,59 @@ GuideTab {
                     onValueChanged: function(index, value) {
                         let id = SearchProviders.PROVIDERS[index].id;
                         launcherCfg.set("searchProvider", id);
+                    }
+                }
+            }
+        }
+
+        SettingsBlob {
+            SettingsRow {
+                rootObj: launcherTabRoot.rootObj
+                icon: "󰅇"
+                title: I18n.t("guide.clipboard.paste.title", "Paste on select")
+                description: launcherTabRoot.pasteSupported
+                    ? I18n.t("guide.clipboard.paste.desc", "Paste the chosen clipboard item into the previous window")
+                    : I18n.t("guide.clipboard.paste.missing", "Install wtype to enable")
+
+                Toggle {
+                    Layout.alignment: Qt.AlignRight | Qt.AlignVCenter
+                    enabled: launcherTabRoot.pasteSupported
+                    opacity: enabled ? 1.0 : 0.5
+                    checked: launcherTabRoot.currentPasteOnSelect && launcherTabRoot.pasteSupported
+                    accentColor: ThemeBackend.mauve
+                    baseColor: ThemeBackend.surface1
+                    handleColor: ThemeBackend.crust
+                    handleOffColor: ThemeBackend.text
+                    onToggled: function(val) {
+                        clipboardCfg.set("pasteOnSelect", val);
+                    }
+                }
+            }
+
+            SettingsRow {
+                rootObj: launcherTabRoot.rootObj
+                icon: "󰆍"
+                title: I18n.t("guide.clipboard.terminals.title", "Extra terminal apps")
+                description: I18n.t("guide.clipboard.terminals.desc", "Added to the built-in list (Ghostty, kitty, WezTerm, Alacritty, foot, Konsole, GNOME Terminal...). They get Ctrl+Shift+V instead of Ctrl+V. Comma separated")
+
+                Input {
+                    Layout.alignment: Qt.AlignRight | Qt.AlignVCenter
+                    implicitWidth: rootObj.s(220)
+                    implicitHeight: rootObj.s(32)
+                    text: launcherTabRoot.currentPasteTerminals
+                    placeholderText: "my-terminal, other-terminal"
+                    baseColor: ThemeBackend.surface0
+                    accentColor: ThemeBackend.mauve
+                    textColor: ThemeBackend.text
+                    subTextColor: ThemeBackend.subtext0
+                    borderColor: Qt.alpha(ThemeBackend.surface2, 0.6)
+                    cornerRadius: ThemeBackend.borderRadius
+                    fontPixelSize: rootObj.s(11)
+                    onAccepted: function(finalText) {
+                        launcherTabRoot.saveTerminals(finalText);
+                    }
+                    onHasFocusChanged: {
+                        if (!hasFocus) launcherTabRoot.saveTerminals(text);
                     }
                 }
             }

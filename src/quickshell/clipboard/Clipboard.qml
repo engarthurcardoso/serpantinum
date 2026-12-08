@@ -6,11 +6,13 @@ import QtQuick.Shapes
 import QtQuick.Effects
 import Quickshell
 import Quickshell.Wayland
+import Quickshell.Hyprland
 import Quickshell.Io
 import "../"
 import "../reusables"
 import "../bar/faces/christmas"
 import "."
+import "PasteKeys.js" as PasteKeys
 
 ShellOverlayWindow {
     id: clipboardWindow
@@ -40,6 +42,9 @@ ShellOverlayWindow {
     readonly property real cornerTopRight: bgCard.topRightRadius
     readonly property real cornerBottomLeft: bgCard.bottomLeftRadius
     readonly property real cornerBottomRight: bgCard.bottomRightRadius
+    // Window that was focused when the clipboard opened; paste-on-select sends the keys there
+    property string pasteTargetClass: ""
+    property string pasteTargetAddress: ""
     property int configRevision: 0
     property bool isDirty: true
 
@@ -369,12 +374,27 @@ ShellOverlayWindow {
         clipFetcherProc.running = true;
     }
 
+    // Shell snippet that pastes into the window focused before the clipboard opened, or "" when paste-on-select is off
+    function pasteSnippet() {
+        let settings = (typeof Config !== "undefined" && typeof Config.getSetting === "function") ? Config.getSetting("clipboard", ({})) : ({});
+        if (!settings || settings.pasteOnSelect !== true) return "";
+        let terminals = PasteKeys.terminalList(settings.terminals);
+        if (Compositor.name === "hyprland") {
+            let shortcut = PasteKeys.hyprlandPasteShell(clipboardWindow.pasteTargetClass, clipboardWindow.pasteTargetAddress, terminals);
+            return shortcut === "" ? "" : "sleep 0.15 && { " + shortcut + "; }";
+        }
+        let args = PasteKeys.pasteCommand(clipboardWindow.pasteTargetClass, terminals);
+        if (args.length === 0) return "";
+        return "sleep 0.15 && command -v wtype >/dev/null && wtype " + args.join(" ");
+    }
+
     function copyClip(id, isPinned) {
         if (typeof Sounds !== "undefined") Sounds.playSfx("system/quick_click.wav");
+        let paste = pasteSnippet();
         if (isPinned) {
-            Quickshell.execDetached(["bash", "-c", "cliphist decode " + id + " | wl-copy && (sleep 0.15; NEW_ID=$(cliphist list | head -n 1 | awk '{print $1}'); serpantinum-core clipboard pin $NEW_ID --cache-dir " + Caching.getCacheDir("clipboard") + ") &"]);
+            Quickshell.execDetached(["bash", "-c", "cliphist decode " + id + " | wl-copy && { (sleep 0.15; NEW_ID=$(cliphist list | head -n 1 | awk '{print $1}'); serpantinum-core clipboard pin $NEW_ID --cache-dir " + Caching.getCacheDir("clipboard") + ") & " + (paste || "true") + "; }"]);
         } else {
-            Quickshell.execDetached(["bash", "-c", "cliphist decode " + id + " | wl-copy"]);
+            Quickshell.execDetached(["bash", "-c", "cliphist decode " + id + " | wl-copy" + (paste ? " && " + paste : "")]);
         }
         closeClipboard();
     }
@@ -468,6 +488,8 @@ ShellOverlayWindow {
 
     function applyVisibleState() {
         if (isVisible) {
+            clipboardWindow.pasteTargetClass = (typeof CurrentFocus !== "undefined") ? CurrentFocus.appClass : "";
+            clipboardWindow.pasteTargetAddress = (Compositor.name === "hyprland" && Hyprland.activeToplevel && Hyprland.activeToplevel.address) ? String(Hyprland.activeToplevel.address) : "";
             searchInput.clear();
             filterDebounceTimer.stop();
             if (clipboardWindow.isDirty || clipboardWindow.allFetchedClips.length === 0) {
