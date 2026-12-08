@@ -18,6 +18,7 @@ MusicEqualizerState {
     property alias toEqAnim: toEqAnim
     property alias toLyricsAnim: toLyricsAnim
     property alias lyricsPickerPopup: lyricsPickerPopup
+    property alias pearSheet: pearSheet
 
     function startExit(onFinished) {
         introAnim.stop();
@@ -39,21 +40,26 @@ MusicEqualizerState {
         maskRectOuter.drawProgress = 0;
         introAnim.restart();
         chargeAnim.restart();
-        if (bottomSectionSwitch.currentIndex === 1) playAudioIntro();
+        if (bottomSectionSwitch.currentIndex === 2) playAudioIntro();
     }
 
-    readonly property bool lyricsWanted: popupRoot.active && (bottomSectionSwitch.currentIndex === 2)
+    property bool pearSubscribed: false
 
-    SubscriptionGate {
-        target: Lyrics
-        wanted: popupRoot.lyricsWanted
-    }
-
+    // A aba de letra deu lugar à aba do Pear; o nome ficou para não mexer em quem chama.
+    // A janela consulta o Pear enquanto está aberta, porque o curtir fica nos controles.
     function updateLyricsSubscription() {
-        Lyrics.customPlayer = popupRoot.lyricsWanted ? popupRoot.targetPlayer : null;
+        let shouldSub = popupRoot.active;
+        if (shouldSub && !pearSubscribed) {
+            pearSubscribed = true;
+            PearApi.subscribe();
+        } else if (!shouldSub && pearSubscribed) {
+            pearSubscribed = false;
+            PearApi.unsubscribe();
+        }
     }
 
-    onLyricsWantedChanged: updateLyricsSubscription()
+    readonly property bool targetIsPear: PearApi.isPearPlayer(popupRoot.targetPlayer)
+    readonly property bool pearReady: PearApi.online && popupRoot.targetIsPear
 
     Shortcut {
         sequence: "Tab"
@@ -79,6 +85,7 @@ MusicEqualizerState {
             triggerLocalArtFetch();
         } else {
             exitAnim.stop();
+            pearSheet.close();
             if (lyricsPickerPopup.visible || lyricsPickerPopup.opened) {
                 lyricsPickerPopup.closePicker();
             }
@@ -101,7 +108,10 @@ MusicEqualizerState {
     }
 
     Component.onDestruction: {
-        Lyrics.customPlayer = null;
+        if (pearSubscribed) {
+            pearSubscribed = false;
+            PearApi.unsubscribe();
+        }
     }
 
     Text {
@@ -116,7 +126,7 @@ MusicEqualizerState {
     Text {
         id: lyricsMeasureText
         visible: false
-        text: typeof I18n !== "undefined" ? I18n.t("music.select_local_file", "Select file") : "Select file"
+        text: "Abrir no Pear"
         font.family: ThemeBackend.fontFamily
         font.pixelSize: popupRoot.s(11.5)
         font.bold: true
@@ -151,9 +161,10 @@ MusicEqualizerState {
         font.bold: true
     }
 
-    property real actionBtnMorph: 0.0
+    // A aba do Pear (índice 0) abre primeiro: botão largo, predefinição escondida.
+    property real actionBtnMorph: 2.0
     property real audioHeaderProgress: 0.0
-    property real presetSlideProgress: 0.0
+    property real presetSlideProgress: 1.0
 
     readonly property real eqActionBtnWidth: Math.max(popupRoot.s(68), eqMeasureText.implicitWidth + popupRoot.s(26))
     readonly property real audioActionBtnWidth: Math.max(popupRoot.s(84), resetMeasureText.implicitWidth + popupRoot.s(46))
@@ -493,7 +504,12 @@ MusicEqualizerState {
                             root: popupRoot
                         }
 
-                        MusicLyricsView {
+                        MusicPearView {
+                            root: popupRoot
+                        }
+
+                        MusicPearSheet {
+                            id: pearSheet
                             root: popupRoot
                         }
                     }

@@ -43,6 +43,7 @@ singleton Spectrum 1.0 singletons/audio/Spectrum.qml
 singleton MprisController 1.0 singletons/audio/MprisController.qml
 singleton Sounds 1.0 singletons/audio/Sounds.qml
 singleton Lyrics 1.0 singletons/audio/Lyrics.qml
+singleton PearApi 1.0 singletons/audio/PearApi.qml
 
 singleton AppTheming 1.0 singletons/theme/AppTheming.qml
 singleton Matugen 1.0 singletons/theme/Matugen.qml

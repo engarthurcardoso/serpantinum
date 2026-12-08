@@ -13,11 +13,8 @@ Item {
     anchors.top: parent.top
     anchors.bottom: parent.bottom
     width: parent.width
-    x: {
-        if (root.bottomSectionSwitch.currentIndex === 1) return 0;
-        return root.bottomSectionSwitch.currentIndex < 1 ? parent.width + root.s(24) : -parent.width - root.s(24);
-    }
-    opacity: root.bottomSectionSwitch.currentIndex === 1 ? 1.0 : 0.0
+    x: root.bottomSectionSwitch.currentIndex === 2 ? 0 : parent.width + root.s(24)
+    opacity: root.bottomSectionSwitch.currentIndex === 2 ? 1.0 : 0.0
     visible: opacity > 0.0
     clip: true
 

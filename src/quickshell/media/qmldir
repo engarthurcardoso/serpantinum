@@ -16,3 +16,6 @@ MusicPopup 1.0 MusicPopup.qml
 MusicPresetButton 1.0 MusicPresetButton.qml
 MusicSeekChristmasDecor 1.0 MusicSeekChristmasDecor.qml
 MusicTrackControls 1.0 MusicTrackControls.qml
+MusicPearButton 1.0 MusicPearButton.qml
+MusicPearSheet 1.0 MusicPearSheet.qml
+MusicPearView 1.0 MusicPearView.qml

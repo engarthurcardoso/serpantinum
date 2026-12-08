@@ -211,10 +211,29 @@ ColumnLayout {
     }
 
     RowLayout {
-        Layout.alignment: Qt.AlignHCenter
-        spacing: root.s(18)
+        Layout.fillWidth: true
+        spacing: root.s(4)
         opacity: root.introControls
         transform: Translate { y: root.s(18) * (1 - root.introControls) }
+
+        // Curtir e não curtir vêm do API Server do Pear; com outro player, ficam apagados.
+        MusicPearButton {
+            root: controls.root
+            buttonIcon: PearApi.likeState === "LIKE" ? "󰔓" : "󰔔"
+            isOn: root.pearReady && PearApi.likeState === "LIKE"
+            onClicked: PearApi.like()
+        }
+        MusicPearButton {
+            root: controls.root
+            buttonIcon: PearApi.likeState === "DISLIKE" ? "󰔑" : "󰔒"
+            isOn: root.pearReady && PearApi.likeState === "DISLIKE"
+            onClicked: PearApi.dislike()
+        }
+
+        Item { Layout.fillWidth: true }
+
+        RowLayout {
+        spacing: root.s(18)
 
         IconButton {
             id: prevMediaBtn
@@ -299,6 +318,23 @@ ColumnLayout {
             textColor: isHoveredOrHighlighted ? (ThemeBackend.text || "#cdd6f4") : (ThemeBackend.subtext0 || "#a6adc8")
             Layout.alignment: Qt.AlignVCenter
             onClicked: if (root.targetPlayer && root.targetPlayer.canGoNext) root.targetPlayer.next()
+        }
+        }
+
+        Item { Layout.fillWidth: true }
+
+        // Salvar e compartilhar abrem as janelinhas sobre a área das abas.
+        MusicPearButton {
+            root: controls.root
+            buttonIcon: "󰐒"
+            isOn: root.pearSheet.mode === "playlists"
+            onClicked: root.pearSheet.toggleMode("playlists")
+        }
+        MusicPearButton {
+            root: controls.root
+            buttonIcon: "󰒗"
+            isOn: root.pearSheet.mode === "share"
+            onClicked: root.pearSheet.toggleMode("share")
         }
     }
 }

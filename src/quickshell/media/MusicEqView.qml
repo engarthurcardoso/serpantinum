@@ -12,8 +12,11 @@ Item {
     anchors.top: parent.top
     anchors.bottom: parent.bottom
     width: parent.width
-    x: root.bottomSectionSwitch.currentIndex === 0 ? 0 : -parent.width - root.s(24)
-    opacity: root.bottomSectionSwitch.currentIndex === 0 ? 1.0 : 0.0
+    x: {
+        if (root.bottomSectionSwitch.currentIndex === 1) return 0;
+        return root.bottomSectionSwitch.currentIndex < 1 ? parent.width + root.s(24) : -parent.width - root.s(24);
+    }
+    opacity: root.bottomSectionSwitch.currentIndex === 1 ? 1.0 : 0.0
     visible: opacity > 0.0
 
     Behavior on x { NumberAnimation { duration: 400; easing.type: Easing.OutQuart } }
