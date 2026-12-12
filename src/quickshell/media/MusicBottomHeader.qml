@@ -23,9 +23,9 @@ RowLayout {
         implicitHeight: root.s(26)
         implicitWidth: root.s(224)
         options: [
+            "Pear",
             typeof I18n !== "undefined" ? I18n.t("music.equalizer", "Equalizer") : "Equalizer",
-            typeof I18n !== "undefined" ? I18n.t("music.audio.title", "Audio") : "Audio",
-            typeof I18n !== "undefined" ? I18n.t("music.lyrics", "Lyrics") : "Lyrics"
+            typeof I18n !== "undefined" ? I18n.t("music.audio.title", "Audio") : "Audio"
         ]
         currentIndex: 0
         accentColor: Festive.decorations ? Festive.green : (ThemeBackend.mauve || "#cba6f7")
@@ -39,16 +39,16 @@ RowLayout {
         cornerRadius: ThemeBackend.borderRadius
         fontPixelSize: root.s(11.5)
         onCurrentIndexChanged: {
-            if (currentIndex !== 1 && root.audioTestRunning) {
+            if (currentIndex !== 2 && root.audioTestRunning) {
                 root.toggleAudioTest();
             }
             root.updateLyricsSubscription();
-            if (currentIndex === 2) {
+            if (currentIndex === 0) {
                 root.toEqAnim.stop();
                 root.toAudioAnim.stop();
                 root.toLyricsAnim.restart();
                 root.restoreLastSavedEqualizer();
-            } else if (currentIndex === 1) {
+            } else if (currentIndex === 2) {
                 root.toEqAnim.stop();
                 root.toLyricsAnim.stop();
                 root.toAudioAnim.restart();
@@ -143,14 +143,14 @@ RowLayout {
         implicitWidth: root.actionBtnCurrentWidth
         cornerRadius: ThemeBackend.borderRadius
         horizontalPadding: root.s(12)
-        buttonIcon: bottomSectionSwitch.currentIndex === 2
-            ? "󰈔"
-            : (bottomSectionSwitch.currentIndex === 1 ? "󰑐" : "")
+        buttonIcon: bottomSectionSwitch.currentIndex === 0
+            ? "󰏌"
+            : (bottomSectionSwitch.currentIndex === 2 ? "󰑐" : "")
         buttonText: {
-            if (bottomSectionSwitch.currentIndex === 2) {
-                return typeof I18n !== "undefined" ? I18n.t("music.select_local_file", "Select file") : "Select file";
+            if (bottomSectionSwitch.currentIndex === 0) {
+                return "Abrir no Pear";
             }
-            if (bottomSectionSwitch.currentIndex === 1) {
+            if (bottomSectionSwitch.currentIndex === 2) {
                 return typeof I18n !== "undefined" ? I18n.t("music.audio.reset", "Reset") : "Reset";
             }
             return root.eqData && root.eqData.pending ? I18n.t("music.eq.apply") : I18n.t("music.eq.saved");
@@ -158,7 +158,7 @@ RowLayout {
         textFontSize: root.s(11.5)
         iconFontSize: root.s(13)
         accentColor: {
-            if (bottomSectionSwitch.currentIndex !== 0) {
+            if (bottomSectionSwitch.currentIndex !== 1) {
                 return ThemeBackend.surface0 || "#313244";
             }
             return root.eqData && root.eqData.pending
@@ -167,29 +167,28 @@ RowLayout {
         }
         bgOpacity: ThemeBackend.elementOpacity
         textColor: {
-            if (bottomSectionSwitch.currentIndex !== 0) {
+            if (bottomSectionSwitch.currentIndex !== 1) {
                 return ThemeBackend.text || "#cdd6f4";
             }
             return root.eqData && root.eqData.pending
                 ? (Festive.decorations ? Festive.cream : (ThemeBackend.base || "#1e1e2e"))
                 : (ThemeBackend.text || "#cdd6f4");
         }
-        enabled: bottomSectionSwitch.currentIndex === 2
-            ? (root.hasTargetPlayer && !Lyrics.loading)
-            : (bottomSectionSwitch.currentIndex === 1
+        enabled: bottomSectionSwitch.currentIndex === 0
+            ? PearApi.online
+            : (bottomSectionSwitch.currentIndex === 2
                 ? (Math.abs(root.liveBalance) >= 0.005 || root.eqData.mono === true || root.eqData.swap === true || String(root.eqData.dynamics || "off") !== "off")
                 : !(root.eqData && root.eqData.dyneq === true))
-        opacity: bottomSectionSwitch.currentIndex === 2
-            ? (root.hasTargetPlayer && !Lyrics.loading ? 1.0 : 0.45)
+        opacity: bottomSectionSwitch.currentIndex === 0
+            ? (PearApi.online ? 1.0 : 0.0)
             : (enabled ? 1.0 : 0.45)
         Behavior on opacity { NumberAnimation { duration: 250 } }
         Behavior on accentColor { ColorAnimation { duration: 250 } }
         Behavior on textColor { ColorAnimation { duration: 250 } }
         onClicked: {
-            if (bottomSectionSwitch.currentIndex === 2) {
-                root.lyricsPickerPopup.targetScreen = (root.Window && root.Window.window) ? root.Window.window.screen : null;
-                root.lyricsPickerPopup.openPicker();
-            } else if (bottomSectionSwitch.currentIndex === 1) {
+            if (bottomSectionSwitch.currentIndex === 0) {
+                PearApi.focusApp();
+            } else if (bottomSectionSwitch.currentIndex === 2) {
                 root.resetAudio();
             } else if (root.eqData && root.eqData.pending) {
                 var temp = Object.assign({}, root.eqData);
