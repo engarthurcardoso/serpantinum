@@ -115,8 +115,9 @@ Item {
 
     function launch(entry) {
         if (!entry || !entry.command || entry.command.length === 0) return;
+        // entry.command ignora o Terminal=true: app de terminal (btop, yazi) abre pelo terminal padrão
         Quickshell.execDetached({
-            command: entry.command,
+            command: entry.runInTerminal ? ["xdg-terminal-exec"].concat(entry.command) : entry.command,
             workingDirectory: entry.workingDirectory || "",
             environment: root.launchEnvironment
         });
