@@ -323,11 +323,13 @@ GuideTab {
                                 let rr = item.refreshRate ? Math.round(item.refreshRate) : 60;
                                 let sc = item.scale !== undefined ? item.scale : 1.0;
                                 let isOff = item.disabled === true;
+                                let pos = (item.x !== undefined && item.y !== undefined) ? (item.x + "x" + item.y) : "auto";
                                 mList.push({
                                     name: name,
                                     dimensions: w + "x" + h,
                                     framerate: rr.toString(),
                                     scale: sc,
+                                    position: pos,
                                     active: !isOff
                                 });
                             }
@@ -384,7 +386,8 @@ GuideTab {
         let mon = displayTabRoot.monitorsList.find(m => m.name === monName);
         let modeStr = mon ? (mon.dimensions + "@" + mon.framerate) : "preferred";
         let scaleVal = mon ? mon.scale : 1.0;
-        let cmd = Compositor.outputEnableCommand(monName, enabled, modeStr, scaleVal);
+        let posStr = (mon && mon.position) ? mon.position : "auto";
+        let cmd = Compositor.outputEnableCommand(monName, enabled, modeStr, scaleVal, posStr);
         if (cmd !== "") {
             Quickshell.execDetached(["bash", "-c", cmd]);
         }
@@ -394,7 +397,8 @@ GuideTab {
         if (!monName || !scaleVal) return;
         let mon = displayTabRoot.monitorsList.find(m => m.name === monName);
         let modeStr = mon ? (mon.dimensions + "@" + mon.framerate) : "preferred";
-        let cmd = Compositor.outputScaleCommand(monName, scaleVal, modeStr);
+        let posStr = (mon && mon.position) ? mon.position : "auto";
+        let cmd = Compositor.outputScaleCommand(monName, scaleVal, modeStr, posStr);
         if (cmd !== "") {
             Quickshell.execDetached(["bash", "-c", cmd]);
         }

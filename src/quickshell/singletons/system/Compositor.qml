@@ -440,7 +440,7 @@ Item {
         return "echo '[]'";
     }
 
-    function outputEnableCommand(name, enabled, modeStr, scaleVal) {
+    function outputEnableCommand(name, enabled, modeStr, scaleVal, posStr) {
         if (!name) return "";
         if (root.name === "niri") {
             return "niri msg output " + _shellQuote(name) + (enabled ? " on" : " off");
@@ -460,9 +460,11 @@ Item {
             if (enabled) {
                 let mode = modeStr || "preferred";
                 let sc = (scaleVal !== undefined && scaleVal !== null) ? Number(scaleVal) : 1.0;
+                let pos = posStr || "auto";
                 let safeMode = String(mode).replace(/"/g, '\\"');
-                let luaCmd = 'hl.monitor({ output = "' + safeName + '", mode = "' + safeMode + '", position = "auto", scale = ' + sc.toString() + ', disabled = false })';
-                return "hyprctl eval " + _shellQuote(luaCmd) + " 2>/dev/null || hyprctl keyword monitor " + _shellQuote(name + "," + mode + ",auto," + sc.toString());
+                let safePos = String(pos).replace(/"/g, '\\"');
+                let luaCmd = 'hl.monitor({ output = "' + safeName + '", mode = "' + safeMode + '", position = "' + safePos + '", scale = ' + sc.toString() + ', disabled = false })';
+                return "hyprctl eval " + _shellQuote(luaCmd) + " 2>/dev/null || hyprctl keyword monitor " + _shellQuote(name + "," + mode + "," + pos + "," + sc.toString());
             }
             let luaCmd = 'hl.monitor({ output = "' + safeName + '", disabled = true })';
             return "hyprctl eval " + _shellQuote(luaCmd) + " 2>/dev/null || hyprctl keyword monitor " + _shellQuote(name + ",disable");
@@ -470,7 +472,7 @@ Item {
         return "";
     }
 
-    function outputScaleCommand(name, scale, modeStr) {
+    function outputScaleCommand(name, scale, modeStr, posStr) {
         if (!name || !scale) return "";
         let sc = String(scale);
         if (root.name === "niri") {
@@ -484,10 +486,12 @@ Item {
         }
         if (root.name === "hyprland") {
             let mode = modeStr || "preferred";
+            let pos = posStr || "auto";
             let safeName = String(name).replace(/"/g, '\\"');
             let safeMode = String(mode).replace(/"/g, '\\"');
-            let luaCmd = 'hl.monitor({ output = "' + safeName + '", mode = "' + safeMode + '", position = "auto", scale = ' + sc + ' })';
-            return "hyprctl eval " + _shellQuote(luaCmd) + " 2>/dev/null || hyprctl keyword monitor " + _shellQuote(name + "," + mode + ",auto," + sc);
+            let safePos = String(pos).replace(/"/g, '\\"');
+            let luaCmd = 'hl.monitor({ output = "' + safeName + '", mode = "' + safeMode + '", position = "' + safePos + '", scale = ' + sc + ' })';
+            return "hyprctl eval " + _shellQuote(luaCmd) + " 2>/dev/null || hyprctl keyword monitor " + _shellQuote(name + "," + mode + "," + pos + "," + sc);
         }
         return "";
     }
